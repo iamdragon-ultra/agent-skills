@@ -1,0 +1,231 @@
+<html style="margin:0;padding:0;">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二项分布的正态近似（交互式讲解页骨架）</title>
+<style>
+#it .card{box-sizing:border-box;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 8px;}
+#it .cl{font-size:10.5px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#it .cv{font-size:14px;font-weight:700;margin-top:2px;color:#0e7490;font-variant-numeric:tabular-nums;}
+#it .btn{min-height:44px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:13px;color:#1f2937;cursor:pointer;}
+#it .btn:active{background:#f1f5f9;}
+#it .pset{min-height:44px;flex:1;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-size:12px;color:#334155;cursor:pointer;padding:4px 6px;line-height:1.3;}
+#it .pset[aria-pressed="true"]{border-color:#0e7490;background:#ecfeff;color:#0e7490;font-weight:700;}
+#it input[type=range]{width:100%;height:44px;box-sizing:border-box;}
+</style>
+<div id="it" style="box-sizing:border-box;width:100%;padding:16px 14px 20px;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#1f2937;background:transparent;">
+  <div style="max-width:760px;margin:0 auto;">
+
+    <div style="font-size:17px;font-weight:700;">二项分布的正态近似</div>
+    <div style="font-size:12.5px;color:#6b7280;margin-top:3px;">骨架示例 · 拖动 k 看概率怎么变</div>
+
+    <div style="margin-top:12px;padding:10px 12px;border-left:3px solid #0e7490;background:#ecfeff;border-radius:6px;font-size:13.5px;line-height:1.7;">
+      <span style="font-weight:600;">本题结论：</span>P(X ≤ 70) ≈ Φ(2.836) ≈ <span style="font-weight:700;">0.9977</span>
+    </div>
+
+    <div style="margin-top:14px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;padding:12px;">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+        <div style="font-size:13px;font-weight:700;color:#0e7490;">第 <span id="stepNo">1</span> / 5 步</div>
+        <div style="font-size:12px;color:#6b7280;" id="stepName">建模</div>
+      </div>
+      <div id="stepBody" style="margin-top:8px;font-size:13.5px;line-height:1.9;min-height:72px;"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" class="btn" id="btnPrev" style="flex:1;">上一步</button>
+        <button type="button" class="btn" id="btnNext" style="flex:1;">下一步</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:6px;margin-top:12px;">
+      <button type="button" class="pset" data-i="0" aria-pressed="true">本题<br>10000 / 0.005</button>
+      <button type="button" class="pset" data-i="1" aria-pressed="false">小样本<br>20 / 0.5</button>
+      <button type="button" class="pset" data-i="2" aria-pressed="false">中等<br>100 / 0.1</button>
+    </div>
+
+    <div style="margin-top:12px;" id="chartWrap"></div>
+
+    <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:#4b5563;margin-top:4px;">
+      <span><span style="display:inline-block;width:10px;height:10px;background:#0e7490;border-radius:2px;vertical-align:-1px;"></span> 概率 P(X=x)</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#cbd5e1;border-radius:2px;vertical-align:-1px;"></span> x &gt; k</span>
+      <span><span style="display:inline-block;width:14px;height:2px;background:#b91c1c;vertical-align:3px;"></span> 正态曲线</span>
+    </div>
+
+    <div style="margin-top:8px;">
+      <label for="kRange" style="font-size:13px;">取阈值 k = <span id="kVal" style="font-weight:700;color:#0e7490;">70</span></label>
+      <input id="kRange" type="range" min="20" max="80" step="1" value="70">
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:6px;">
+      <div class="card"><div class="cl">μ = np</div><div class="cv" id="rMu">50</div></div>
+      <div class="card"><div class="cl">σ² = np(1−p)</div><div class="cv" id="rVar">49.75</div></div>
+      <div class="card"><div class="cl">σ</div><div class="cv" id="rSd">7.053</div></div>
+      <div class="card"><div class="cl">z = (k−μ)/σ</div><div class="cv" id="rZ">2.836</div></div>
+      <div class="card"><div class="cl">Φ(z)</div><div class="cv" id="rPhi">0.9977</div></div>
+      <div class="card"><div class="cl">精确 P(X≤k)</div><div class="cv" id="rEx">0.99710</div></div>
+    </div>
+
+    <div style="font-size:11.5px;color:#6b7280;margin-top:10px;line-height:1.7;">
+      柱子是精确分布，红线是近似。切到「小样本」可以看到两者明显错开——这就是近似成立的条件。
+    </div>
+
+  </div>
+</div>
+<script>
+(function(){
+  try{
+    var root=document.getElementById('it');
+    if(!root) return;
+    var chartWrap=document.getElementById('chartWrap');
+    var stepBody=document.getElementById('stepBody');
+    var kRange=document.getElementById('kRange');
+    if(!chartWrap||!stepBody||!kRange) return;
+
+    var names=['建模','求 μ 和 σ','标准化','换成 Φ','查表'];
+    var presets=[{n:10000,p:0.005,k:70},{n:20,p:0.5,k:13},{n:100,p:0.1,k:15}];
+    var st={n:10000,p:0.005,k:70,step:1};
+
+    /* ---------- 数值工具（换题时保留） ---------- */
+    var lgC=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    function lgamma(x){
+      if(x<0.5){ return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x); }
+      x=x-1;
+      var a=lgC[0], t=x+7.5, i;
+      for(i=1;i<9;i++){ a=a+lgC[i]/(x+i); }
+      return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
+    }
+    function pmf(x){
+      if(x<0||x>st.n) return 0;
+      var lp=lgamma(st.n+1)-lgamma(x+1)-lgamma(st.n-x+1)+x*Math.log(st.p)+(st.n-x)*Math.log(1-st.p);
+      return Math.exp(lp);
+    }
+    function Phi(z){
+      var t=1/(1+0.2316419*Math.abs(z));
+      var d=0.3989422804014327*Math.exp(-z*z/2);
+      var q=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+      return z>0?1-q:q;
+    }
+    function cdfExact(kk){
+      var s=0,i;
+      for(i=0;i<=kk;i++){ s=s+pmf(i); }
+      return s;
+    }
+    function f0(x){
+      if(Math.abs(x-Math.round(x))<1e-9) return String(Math.round(x));
+      return x.toFixed(2);
+    }
+    function bounds(){
+      var mu=st.n*st.p, sd=Math.sqrt(st.n*st.p*(1-st.p));
+      var lo=Math.max(0,Math.floor(mu-4.2*sd)), hi=Math.min(st.n,Math.ceil(mu+4.2*sd));
+      if(hi-lo<8){ lo=Math.max(0,Math.floor(mu)-5); hi=Math.min(st.n,lo+10); }
+      return {lo:lo,hi:hi,mu:mu,sd:sd};
+    }
+
+    /* ---------- 绘图（换题时改 nd() 即可） ---------- */
+    function draw(){
+      var b=bounds(), lo=b.lo, hi=b.hi, mu=b.mu, sd=b.sd, v=sd*sd, n=st.n, k=st.k;
+      var W=360,H=250,padL=32,padR=12,padT=14,padB=26;
+      var iw=W-padL-padR, ih=H-padT-padB;
+      var peak=1/(sd*Math.sqrt(2*Math.PI));
+      var x0=Math.max(0,Math.ceil(mu-3.2*sd)), x1=Math.min(n,Math.floor(mu+3.2*sd)), x;
+      for(x=x0;x<=x1;x++){ peak=Math.max(peak,pmf(x)); }
+      var ymax=peak*1.16;
+      function X(t){ return padL+(t-lo)/(hi-lo)*iw; }
+      function Y(val){ return H-padB-val/ymax*ih; }
+      function nd(t){ return Math.exp(-(t-mu)*(t-mu)/(2*v))/(sd*Math.sqrt(2*Math.PI)); }
+      var s='', i, t, d='';
+      if(st.step===2){
+        var bx1=X(Math.max(lo,mu-sd)), bx2=X(Math.min(hi,mu+sd));
+        s=s+'<rect x="'+bx1.toFixed(1)+'" y="'+padT+'" width="'+(bx2-bx1).toFixed(1)+'" height="'+ih+'" fill="#2563eb" opacity="0.08"/>';
+      }
+      var N=100;
+      for(i=0;i<=N;i++){
+        t=lo+(hi-lo)*i/N;
+        d=d+(i===0?'M':'L')+X(t).toFixed(1)+' '+Y(nd(t)).toFixed(1)+' ';
+      }
+      var shade='M'+X(lo).toFixed(1)+' '+Y(0).toFixed(1)+' ';
+      for(i=0;i<=N;i++){
+        t=lo+(hi-lo)*i/N;
+        if(t>k) break;
+        shade=shade+'L'+X(t).toFixed(1)+' '+Y(nd(t)).toFixed(1)+' ';
+      }
+      shade=shade+'L'+X(k).toFixed(1)+' '+Y(nd(k)).toFixed(1)+' L'+X(k).toFixed(1)+' '+Y(0).toFixed(1)+' Z';
+      s=s+'<path d="'+shade+'" fill="#b91c1c" opacity="0.13"/>';
+      var bw=iw/(hi-lo)*0.7;
+      for(x=lo;x<=hi;x++){
+        var pv=pmf(x);
+        if(pv<=0) continue;
+        s=s+'<rect x="'+(X(x)-bw/2).toFixed(1)+'" y="'+Y(pv).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(Y(0)-Y(pv)).toFixed(1)+'" fill="'+(x<=k?'#0e7490':'#cbd5e1')+'"/>';
+      }
+      s=s+'<path d="'+d+'" fill="none" stroke="#b91c1c" stroke-width="1.6"/>';
+      s=s+'<line x1="'+padL+'" y1="'+Y(0)+'" x2="'+(W-padR)+'" y2="'+Y(0)+'" stroke="#94a3b8" stroke-width="1"/>';
+      for(i=0;i<=4;i++){
+        var tk=Math.round(lo+(hi-lo)*i/4);
+        s=s+'<line x1="'+X(tk).toFixed(1)+'" y1="'+Y(0)+'" x2="'+X(tk).toFixed(1)+'" y2="'+(Y(0)+4)+'" stroke="#94a3b8"/>';
+        s=s+'<text x="'+X(tk).toFixed(1)+'" y="'+(Y(0)+15)+'" font-size="9.5" fill="#6b7280" text-anchor="middle">'+tk+'</text>';
+      }
+      s=s+'<line x1="'+X(k).toFixed(1)+'" y1="'+(padT+12)+'" x2="'+X(k).toFixed(1)+'" y2="'+Y(0)+'" stroke="#0f172a" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.5"/>';
+      var anc=X(k)>W-44?'end':(X(k)<padL+26?'start':'middle');
+      s=s+'<text x="'+X(k).toFixed(1)+'" y="'+(padT+23)+'" font-size="10" font-weight="700" fill="#0f172a" text-anchor="'+anc+'">k='+k+'</text>';
+      chartWrap.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;height:auto" role="img" aria-label="分布柱状图与近似曲线对比">'+s+'</svg>';
+    }
+
+    /* ---------- 文案（换题时整段替换） ---------- */
+    function update(){
+      var b=bounds(), mu=b.mu, sd=b.sd, v=sd*sd, k=st.k;
+      var z=(k-mu)/sd, ph=Phi(z), ex=cdfExact(k);
+      document.getElementById('kVal').textContent=k;
+      document.getElementById('stepNo').textContent=st.step;
+      document.getElementById('stepName').textContent=names[st.step-1];
+      if(st.step===1){
+        stepBody.innerHTML='设 X 为取出的 '+st.n+' 件中的废品数，则 X ~ B(n, p)，n = '+st.n+'，p = '+st.p+'。柱子就是 P(X = x) = C(n, x)·p<sup>x</sup>·(1−p)<sup>n−x</sup>。';
+      }else if(st.step===2){
+        stepBody.innerHTML='μ = np = '+f0(mu)+'；σ² = np(1−p) = '+f0(v)+'；σ = √'+f0(v)+' ≈ '+sd.toFixed(3)+'。浅蓝带就是 μ ± σ。';
+      }else if(st.step===3){
+        stepBody.innerHTML='令 Z = (X − μ)/σ，则 Z 近似服从 N(0,1)。当前 k = '+k+'：z = ('+k+' − '+f0(mu)+') ÷ '+sd.toFixed(3)+' = '+z.toFixed(3)+'。';
+      }else if(st.step===4){
+        stepBody.innerHTML='P(X ≤ k) ≈ P(Z ≤ z) = Φ(z)。红色阴影就是 k 左侧的面积。';
+      }else{
+        stepBody.innerHTML='Φ('+z.toFixed(3)+') ≈ '+ph.toFixed(4)+'，即约 '+(ph*100).toFixed(2)+'%。精确值 '+ex.toFixed(5)+'，相差 '+Math.abs(ph-ex).toFixed(5)+'。';
+      }
+      document.getElementById('rMu').textContent=f0(mu);
+      document.getElementById('rVar').textContent=f0(v);
+      document.getElementById('rSd').textContent=sd.toFixed(3);
+      document.getElementById('rZ').textContent=z.toFixed(3);
+      document.getElementById('rPhi').textContent=ph.toFixed(4);
+      document.getElementById('rEx').textContent=ex.toFixed(5);
+    }
+
+    function render(){
+      var b=bounds();
+      kRange.min=String(b.lo);
+      kRange.max=String(b.hi);
+      if(st.k<b.lo) st.k=b.lo;
+      if(st.k>b.hi) st.k=b.hi;
+      kRange.value=String(st.k);
+      draw();
+      update();
+    }
+
+    kRange.addEventListener('input',function(e){ st.k=parseInt(e.target.value,10); draw(); update(); });
+    document.getElementById('btnPrev').addEventListener('click',function(){ if(st.step>1){ st.step=st.step-1; draw(); update(); } });
+    document.getElementById('btnNext').addEventListener('click',function(){ if(st.step<5){ st.step=st.step+1; draw(); update(); } });
+
+    var ps=root.querySelectorAll('.pset');
+    for(var j=0;j<ps.length;j++){
+      (function(btn){
+        btn.addEventListener('click',function(){
+          var idx=parseInt(btn.getAttribute('data-i'),10);
+          st.n=presets[idx].n; st.p=presets[idx].p; st.k=presets[idx].k; st.step=1;
+          var q=root.querySelectorAll('.pset'), m;
+          for(m=0;m<q.length;m++){ q[m].setAttribute('aria-pressed', m===idx?'true':'false'); }
+          render();
+        });
+      })(ps[j]);
+    }
+
+    render();
+  }catch(e){
+    var fb=document.getElementById('stepBody');
+    if(fb){ fb.innerHTML='图加载失败，按文字步骤算：μ = np，σ = √(np(1−p))，z = (k−μ)/σ，P(X ≤ k) ≈ Φ(z)。'; }
+  }
+})();
+</script>
+</html>
